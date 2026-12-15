@@ -1,0 +1,26 @@
+[
+  {
+    "item": "Paper",
+    "quantity": 2,
+    "unitPriceCents": 450,
+    "ordered": false
+  },
+  {
+    "item": "Pens",
+    "quantity": 3,
+    "unitPriceCents": 125,
+    "ordered": false
+  },
+  {
+    "item": "Folders",
+    "quantity": 4,
+    "unitPriceCents": null,
+    "ordered": false
+  },
+  {
+    "item": "Labels",
+    "quantity": 1,
+    "unitPriceCents": 650,
+    "ordered": true
+  }
+]
