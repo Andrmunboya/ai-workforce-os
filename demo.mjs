@@ -12,10 +12,10 @@ try {
   const directory = resolve(values.state)
   const [command] = positionals
   if (positionals.length !== 1 || !['run', 'status', 'approve'].includes(command)) {
-    throw new Error('Usage: node demo.mjs <run|status|approve> [--state DIRECTORY] [--interrupt after-reservation|after-receipt] [--revision NUMBER]')
+    throw new Error('Синтаксис команды — node demo.mjs <run|status|approve> [--state DIRECTORY] [--interrupt after-reservation|after-receipt] [--revision NUMBER]')
   }
   if (values.interrupt && (command !== 'run' || !['after-reservation','after-receipt'].includes(values.interrupt))) {
-    throw new Error('Choose a supported interruption for run')
+    throw new Error('Укажи допустимую точку прерывания для команды run')
   }
   let result
   if (command === 'run') {
@@ -25,6 +25,12 @@ try {
     result = approve(directory, Number(values.revision))
   } else {
     result = status(directory)
+  }
+  // Поддерживаем сводки, сохранённые до перевода интерфейса.
+  const legacySummary = result.summary?.match(/^(\d+) to order \| known subtotal \$(\d+\.\d{2}) \| (\d+) without a price$/)
+  if (legacySummary) {
+    const [, count, subtotal, unpriced] = legacySummary
+    result.summary = `К заказу — ${count} | Сумма по известным ценам — ${subtotal.replace('.', ',')} $ | Без цены — ${unpriced}`
   }
   console.log(JSON.stringify(result))
 } catch (error) {

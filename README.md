@@ -1,10 +1,10 @@
 # AI Workforce OS
 
-A runnable portfolio demo of a workflow for assigning tasks to AI roles, checking their results, and handing a specific revision to a human reviewer. The example uses a synthetic supply order. The workflow engine runs locally in Node.js with deterministic role adapters.
+Демонстрационный проект для портфолио AI Engineer. Диспетчер передаёт задание проектировщику, дизайнеру и контролёру качества. Если проверка находит ошибку, начинается новая итерация. Владелец утверждает конкретную версию, прошедшую контроль. Демо работает локально на Node.js. Роли имитируют работу исполнителей по заданным правилам, а для примера используется вымышленный заказ расходников.
 
-## Run the demo
+## Запуск
 
-Requires Node.js 22+ and a local filesystem that supports hard links, such as NTFS or ext4. Run from the repository root.
+Нужны Node.js 22 или новее и локальная файловая система с поддержкой жёстких ссылок, например NTFS или ext4. Выполни команды из корня репозитория.
 
 ```sh
 node demo.mjs run
@@ -12,30 +12,32 @@ node demo.mjs approve --revision 2
 node --test
 ```
 
-Revision 1 omits an item with an unknown price. QA compares the output with the original input and returns the revision. Revision 2 reaches `awaiting-approval` with **3 items to order, a known subtotal of $12.75, and 1 item without a price**. The second command records approval of that exact revision. Subsequent runs report the same approval.
+Первая версия пропускает позицию с неизвестной ценой. Контролёр сверяет результат с исходными данными и возвращает его на доработку. Вторая версия показывает **3 позиции к заказу, 12,75 доллара по известным ценам и 1 позицию без цены**. Состояние `awaiting-approval` означает, что версия ждёт решения владельца. Вторая команда утверждает версию 2. При следующем запуске диспетчер прочитает сохранённое решение.
 
-### Recover from an interruption
+### Восстановление после прерывания
 
-Use a fresh state directory for each experiment.
+Для каждого эксперимента используй новый каталог состояния.
 
 ```sh
 node demo.mjs run --state .demo-state-recovery --interrupt after-receipt
 node demo.mjs run --state .demo-state-recovery
 ```
 
-The first command saves the design result and stops before recording completion. The second process reads the saved result, records completion, and continues. It reports `Recovered r1-design from its saved receipt`.
+Первая команда сохраняет ответ проектировщика и останавливается до отметки о завершении этапа. Вторая читает сохранённый результат и продолжает работу. В журнале появится строка «Восстановлен этап r1-design по сохранённому ответу».
 
-Use `--interrupt after-reservation` with a different fresh directory to see the unresolved case. The next run reports `needs-reconciliation` and avoids a second dispatch. A reservation alone cannot establish whether a real external service received the request.
+Для проверки другого сценария запусти команду с `--interrupt after-reservation` и новым каталогом. Следующий запуск вернёт состояние `needs-reconciliation` и остановит повторную отправку. По одной записи о резервировании нельзя определить, получил ли внешний исполнитель задание.
 
-## Architecture
+## Что в репозитории
 
-| Layer | Responsibility |
+| Файл | Содержание |
 |---|---|
-| Dispatcher | Advances one task revision through design, layout and QA |
-| Role adapters | Calculate figures, format a summary and check the result against the input |
-| File journal | Stores the input, dispatch reservations, receipts and completion records |
-| Human decision | Records approval of the QA-passed revision |
+| `demo.mjs` | Команды запуска, проверки состояния и согласования |
+| `src/workflow.mjs` | Диспетчер, правила ролей, возврат на доработку и файловый журнал |
+| `fixtures/supply-order.json` | Синтетический заказ для демонстрации |
+| `test/demo.test.mjs` | Проверки согласования и восстановления между процессами Node.js |
+| `docs/architecture.md` | Диаграммы движения задачи и восстановления после прерывания |
+| `docs/case-study.md` | Инженерный кейс для собеседования с результатами пилотов |
 
-[Workflow and recovery diagrams](docs/architecture.md) · [Engineering case study](docs/case-study.md)
+[Архитектура и диаграммы](docs/architecture.md) · [Инженерный кейс](docs/case-study.md)
 
-The local demo runs one task per state directory and uses simulated agents. The original pilot used Codex sessions, Google Sheets and Google Drive. Its scheduled cross-chat production loop remained unverified. The demo illustrates handoff, revision and restart behavior on one machine.
+В рабочем пилоте использовались Codex, Google Таблицы и Google Диск. Презентационная версия воспроизводит передачу задачи, доработку и восстановление на одном компьютере. Полный цикл по расписанию с передачей между чатами в пилоте ещё предстояло подтвердить.

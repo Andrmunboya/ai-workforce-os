@@ -1,17 +1,17 @@
-# Engineering case study
+# Инженерный кейс
 
-## Problem
+## Задача
 
-A small digital-product workflow needed to coordinate spreadsheet design, presentation, quality checks and human approval. The owner wanted to track progress and send feedback through one management surface while specialists worked in separate sessions.
+При выпуске цифровых продуктов нужно было связать проектирование таблиц, оформление, проверку и согласование. Владелец хотел отслеживать готовность и оставлять замечания в одном месте, а исполнителям дать возможность работать в отдельных сеансах.
 
-## Decisions and evidence
+## Решения и результаты проверок
 
-- **Store task state outside chat.** A Google Sheets queue held deadlines, status, handoffs and approvals. The first planning-template pilot recorded nine transitions from assignment to delivery. Its owner marked the pilot as approved.
-- **Give quality control an explicit return path.** A pilot found a real date-boundary defect. A payment with a time component appeared in the list and was missed by a counter. On the same test data, the corrected calendar-day comparison raised the count from four to five.
-- **Reserve before delivery.** A later pilot used a local journal to record a stage before dispatching it. A fresh process found the existing reservation on retry and avoided a second dispatch. The dispatcher read completion records for all three roles. Scheduled execution of that entire cross-chat path remained unverified.
+- **Состояние задачи хранится в Google Таблицах.** В очереди фиксировались сроки, этапы, передачи и решения владельца. В пилоте недельного планировщика журнал сохранил девять переходов от назначения до передачи результата. Владелец одобрил эксперимент.
+- **Контролёр возвращает версию с конкретным замечанием.** В пилоте платёж с указанным временем был в списке, но выпадал из счётчика. После исправления границ календарного дня на тех же данных счётчик показал пять платежей вместо четырёх.
+- **Диспетчер резервирует этап перед отправкой.** В следующем пилоте новый процесс нашёл прежнюю запись и не отправил задание повторно. Диспетчер прочитал отметки о завершении всех трёх ролей. Полный цикл передачи между чатами по расписанию ещё предстояло подтвердить.
 
-## Contribution
+## Вклад
 
-The owner set the autonomy requirements, chose Google Sheets as the management surface, requested a test with a revision loop, initiated the trial with separate chats, and gave feedback on the outcomes. Codex contributed architecture proposals, implementation and test execution. Results refer to the specific pilots described here. Time savings, reliability rates and external adoption were outside their measurement scope.
+Владелец сформулировал требования к автономности, выбрал Google Таблицы для управления, заказал проверку возврата на доработку и испытание отдельных чатов, а затем дал обратную связь. Codex предложил инженерные решения, написал код и выполнил проверки. Результаты относятся к описанным пилотам. Время работы владельца, общую надёжность и использование шаблонов внешней аудиторией в них не измеряли.
 
-The public demo reproduces the workflow mechanics with deterministic roles and a synthetic supply order. Its tests assert the output, the approval gate, and recovery across separate Node.js processes. [Run the demo](../README.md)
+Публичное демо воспроизводит механику процесса на вымышленном заказе расходников. Тесты проверяют итог расчёта, согласование версии и возобновление работы в новом процессе Node.js. [Запустить демо](../README.md#запуск)

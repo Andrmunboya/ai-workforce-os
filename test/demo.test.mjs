@@ -23,31 +23,31 @@ function command(directory, ...args) {
   }
 }
 
-test('QA returns version one and the owner approves version two explicitly', t => {
+test('Контролёр возвращает первую версию, владелец явно утверждает вторую', t => {
   const directory = state(t)
   const run = command(directory, 'run')
-  assert.match(run.stdout, /QA returned revision 1/)
+  assert.match(run.stdout, /Контроль качества вернул версию 1 на доработку/)
   assert.deepEqual(run.output, {
     status: 'awaiting-approval',
     revision: 2,
-    summary: '3 to order | known subtotal $12.75 | 1 without a price'
+    summary: 'К заказу — 3 | Сумма по известным ценам — 12,75 $ | Без цены — 1'
   })
   assert.equal(command(directory, 'approve', '--revision', '1').status, 1)
   assert.equal(command(directory, 'approve', '--revision', '2').output.status, 'approved')
   assert.equal(command(directory, 'run').output.status, 'approved')
 })
 
-test('a later process consumes the saved receipt without rerunning the role', t => {
+test('Новый процесс использует сохранённый ответ без повторного запуска роли', t => {
   const directory = state(t)
   assert.equal(command(directory, 'run', '--interrupt', 'after-receipt').output.status, 'interrupted')
   assert.ok(readdirSync(directory).includes('r1-design.receipt.json'))
   const resumed = command(directory, 'run')
-  assert.match(resumed.stdout, /Recovered r1-design/)
-  assert.doesNotMatch(resumed.stdout, /Dispatched r1-design/)
+  assert.match(resumed.stdout, /Восстановлен этап r1-design/)
+  assert.doesNotMatch(resumed.stdout, /Запущен этап r1-design/)
   assert.equal(resumed.output.status, 'awaiting-approval')
 })
 
-test('a reservation alone stops the retry and leaves the existing files intact', t => {
+test('Резерв без ответа останавливает повторную попытку и сохраняет файлы', t => {
   const directory = state(t)
   assert.equal(command(directory, 'run', '--interrupt', 'after-reservation').output.status, 'interrupted')
   const before = readdirSync(directory)

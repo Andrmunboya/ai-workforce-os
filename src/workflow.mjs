@@ -13,7 +13,7 @@ function read(directory, name) {
   }
 }
 
-// Publish a whole record without overwriting an earlier writer on the same filesystem.
+// Публикуем запись целиком, сохраняя ранее записанный файл.
 function publish(directory, name, value) {
   const target = join(directory, name + '.json')
   const temporary = join(directory, randomUUID() + '.tmp')
@@ -36,7 +36,7 @@ export function inspectStage(directory, revision, role) {
   const completion = read(directory, stage + '.done')
   if ((receipt && receipt.token !== reservation?.token) ||
       (completion && (completion.token !== reservation?.token || !receipt))) {
-    throw new Error(`Inconsistent records for ${stage}`)
+    throw new Error(`Несогласованные записи журнала для этапа ${stage}`)
   }
   return { stage, reservation, receipt, completion }
 }
@@ -46,7 +46,7 @@ function execute(directory, revision, role, worker, interrupt, log) {
   if (completion) return { output: receipt.output }
   if (receipt) {
     publish(directory, stage + '.done', { token: receipt.token })
-    log(`Recovered ${stage} from its saved receipt`)
+    log(`Восстановлен этап ${stage} по сохранённому ответу`)
     return { output: receipt.output }
   }
   if (reservation) return { status: 'needs-reconciliation', stage }
@@ -55,7 +55,7 @@ function execute(directory, revision, role, worker, interrupt, log) {
   if (!publish(directory, stage + '.dispatch', { token })) {
     return { status: 'needs-reconciliation', stage }
   }
-  log(`Dispatched ${stage}`)
+  log(`Запущен этап ${stage}`)
   if (interrupt === 'after-reservation') return { status: 'interrupted', stage }
   const output = worker()
   publish(directory, stage + '.receipt', { token, output })
@@ -66,7 +66,7 @@ function execute(directory, revision, role, worker, interrupt, log) {
 
 function design(items, revision) {
   const pending = items.filter(item => !item.ordered)
-  // Seed a pricing defect in revision one so the QA return path runs every time.
+  // В первой версии намеренно пропускаем позиции без цены, чтобы проверить возврат.
   const counted = revision === 1 ? pending.filter(item => item.unitPriceCents !== null) : pending
   return {
     items: counted.map(item => item.item),
@@ -76,8 +76,8 @@ function design(items, revision) {
 }
 
 function format(plan) {
-  const dollars = (plan.subtotalCents / 100).toFixed(2)
-  return `${plan.items.length} to order | known subtotal $${dollars} | ${plan.unpriced} without a price`
+  const dollars = (plan.subtotalCents / 100).toFixed(2).replace('.', ',')
+  return `К заказу — ${plan.items.length} | Сумма по известным ценам — ${dollars} $ | Без цены — ${plan.unpriced}`
 }
 
 function review(items, card) {
@@ -89,10 +89,10 @@ function review(items, card) {
     else expected.subtotalCents += quantity * unitPriceCents
   }
   const differences = []
-  if (JSON.stringify(card.plan.items) !== JSON.stringify(expected.items)) differences.push('pending items')
-  if (card.plan.subtotalCents !== expected.subtotalCents) differences.push('known subtotal')
-  if (card.plan.unpriced !== expected.unpriced) differences.push('items without a price')
-  if (card.summary !== format(expected)) differences.push('displayed summary')
+  if (JSON.stringify(card.plan.items) !== JSON.stringify(expected.items)) differences.push('позиции к заказу')
+  if (card.plan.subtotalCents !== expected.subtotalCents) differences.push('сумма по известным ценам')
+  if (card.plan.unpriced !== expected.unpriced) differences.push('позиции без цены')
+  if (card.summary !== format(expected)) differences.push('текст сводки')
   return { decision: differences.length ? 'revise' : 'pass', differences, expected }
 }
 
@@ -100,7 +100,7 @@ export function run(directory, items, { interrupt, log = console.log } = {}) {
   mkdirSync(directory, { recursive: true })
   publish(directory, 'input', items)
   const snapshot = read(directory, 'input')
-  if (JSON.stringify(snapshot) !== JSON.stringify(items)) throw new Error('Input changed for this run')
+  if (JSON.stringify(snapshot) !== JSON.stringify(items)) throw new Error('Исходные данные отличаются от сохранённых для этого запуска')
   const approval = read(directory, 'approval')
   if (approval) return { status: 'approved', ...approval }
 
@@ -115,7 +115,7 @@ export function run(directory, items, { interrupt, log = console.log } = {}) {
     const qa = execute(directory, revision, 'qa', () => review(snapshot, card.output), interrupt, log)
     if (qa.status) return qa
     if (qa.output.decision === 'revise') {
-      log(`QA returned revision ${revision}: ${qa.output.differences.join(', ')}`)
+      log(`Контроль качества вернул версию ${revision} на доработку — ${qa.output.differences.join(', ')}`)
       continue
     }
     const result = { revision, summary: card.output.summary }
@@ -135,7 +135,7 @@ export function status(directory) {
 export function approve(directory, revision) {
   const current = status(directory)
   if (!Number.isInteger(revision) || current.revision !== revision) {
-    throw new Error('Specify the exact revision awaiting approval')
+    throw new Error('Укажи номер версии, ожидающей согласования')
   }
   if (current.status === 'approved') return current
   publish(directory, 'approval', { revision, summary: current.summary })
